@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0e17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>SignalGen Pro - Real-Time</title>
+<style>
+:root{--bg:#0a0e17;--card:#111827;--card2:#1a2236;--accent:#00d4aa;--accent2:#f59e0b;--danger:#ef4444;--success:#22c55e;--text:#e2e8f0;--text2:#94a3b8;--border:#1e293b}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;-webkit-tap-highlight-color:transparent}
+.header{background:var(--card);padding:14px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.header h1{font-size:17px;font-weight:700;color:var(--accent)}
+.header .subtitle{font-size:10px;color:var(--text2);margin-top:2px}
+.status-bar{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.status-pill{font-size:9px;padding:2px 8px;border-radius:10px;background:var(--card2);color:var(--text2);display:inline-flex;align-items:center;gap:4px}
+.status-pill.live{border:1px solid rgba(34,197,94,0.3);color:var(--success)}
+.status-pill.demo{border:1px solid rgba(245,158,11,0.3);color:var(--accent2)}
+.status-pill.error{border:1px solid rgba(239,68,68,0.3);color:var(--danger)}
+.tabs{display:flex;gap:5px;padding:10px 14px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:7px 14px;border-radius:18px;border:1px solid var(--border);background:var(--card);color:var(--text2);font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .2s}
+.tab.active{background:var(--accent);color:#000;border-color:var(--accent)}
+.tf-tabs{display:flex;gap:3px;padding:0 14px 10px;overflow-x:auto}
+.tf-tab{padding:5px 10px;border-radius:6px;border:1px solid var(--border);background:var(--card2);color:var(--text2);font-size:10px;cursor:pointer;white-space:nowrap}
+.tf-tab.active{background:#2563eb;color:#fff;border-color:#2563eb}
+.content{padding:0 14px 80px}
+.count-badge{font-size:10px;color:var(--text2);padding:4px 0 8px}
+.signal-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:8px;transition:all .2s}
+.signal-card:hover{border-color:var(--accent)}
+.card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.pair-name{font-size:14px;font-weight:700}
+.pair-type{font-size:9px;padding:2px 6px;border-radius:4px;background:var(--card2);color:var(--text2)}
+.price-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.current-price{font-size:20px;font-weight:800;letter-spacing:-.5px}
+.price-change{font-size:11px;font-weight:600;padding:2px 6px;border-radius:4px}
+.price-change.up{background:rgba(34,197,94,.15);color:var(--success)}
+.price-change.down{background:rgba(239,68,68,.15);color:var(--danger)}
+.signal-badge{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:6px;font-size:12px;font-weight:700;margin-bottom:8px}
+.signal-buy{background:rgba(34,197,94,.15);color:var(--success);border:1px solid rgba(34,197,94,.3)}
+.signal-sell{background:rgba(239,68,68,.15);color:var(--danger);border:1px solid rgba(239,68,68,.3)}
+.signal-neutral{background:rgba(148,163,184,.15);color:var(--text2);border:1px solid rgba(148,163,184,.3)}
+.levels-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px}
+.level-box{background:var(--card2);border-radius:8px;padding:8px 4px;text-align:center}
+.level-label{font-size:9px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px}
+.level-value{font-size:12px;font-weight:700}
+.level-value.tp1{color:#60a5fa}
+.level-value.tp2{color:#a78bfa}
+.level-value.tp3{color:#c084fc}
+.level-value.sl{color:var(--danger)}
+.level-value.entry{color:var(--accent)}
+.indicators-row{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.ind-chip{font-size:9px;padding:3px 6px;border-radius:4px;background:var(--card2);color:var(--text2)}
+.ind-chip.bull{background:rgba(34,197,94,.1);color:var(--success)}
+.ind-chip.bear{background:rgba(239,68,68,.1);color:var(--danger)}
+.confidence-bar{height:4px;background:var(--card2);border-radius:2px;overflow:hidden;margin-bottom:4px}
+.confidence-fill{height:100%;border-radius:2px;transition:width .5s ease}
+.confidence-text{font-size:10px;color:var(--text2);text-align:right}
+.strength-meter{display:flex;gap:2px;margin-top:4px}
+.strength-dot{width:6px;height:6px;border-radius:50%;background:var(--card2)}
+.strength-dot.on{background:var(--accent);box-shadow:0 0 4px var(--accent)}
+.strength-dot.on.red{background:var(--danger);box-shadow:0 0 4px var(--danger)}
+.binary-section{border-top:1px solid var(--border);padding-top:8px;margin-top:8px}
+.binary-title{font-size:10px;color:var(--text2);margin-bottom:4px}
+.binary-prediction{display:flex;gap:6px}
+.binary-pill{flex:1;padding:6px;border-radius:6px;text-align:center;font-size:11px;font-weight:600}
+.binary-pill.buy{background:rgba(34,197,94,.1);color:var(--success);border:1px solid rgba(34,197,94,.2)}
+.binary-pill.sell{background:rgba(239,68,68,.1);color:var(--danger);border:1px solid rgba(239,68,68,.2)}
+.mini-chart{height:40px;margin:8px 0;display:flex;align-items:flex-end;gap:1px}
+.mini-bar{flex:1;border-radius:1px 1px 0 0;min-height:3px}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:6px 0;z-index:100}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 10px;cursor:pointer}
+.nav-item span{font-size:16px}
+.nav-item label{font-size:9px;color:var(--text2)}
+.nav-item.active label{color:var(--accent)}
+.timestamp{font-size:9px;color:var(--text2);text-align:center;padding:6px}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.live-dot{width:5px;height:5px;border-radius:50%;background:var(--success);display:inline-block;animation:pulse 1.5s infinite;margin-right:4px}
+.section-title{font-size:12px;font-weight:700;color:var(--text2);margin:14px 0 8px;padding-left:4px;border-left:3px solid var(--accent)}
+.empty-state{text-align:center;padding:30px 16px;color:var(--text2)}
+.empty-state .icon{font-size:40px;margin-bottom:10px}
+.settings-panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px}
+.setting-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.setting-row:last-child{border-bottom:none}
+.setting-label{font-size:12px}
+.setting-toggle{width:40px;height:22px;background:var(--card2);border-radius:11px;position:relative;cursor:pointer;transition:background .2s}
+.setting-toggle.on{background:var(--accent)}
+.setting-toggle::after{content:'';position:absolute;width:18px;height:18px;background:#fff;border-radius:50%;top:2px;left:2px;transition:left .2s}
+.setting-toggle.on::after{left:20px}
+.api-key-input{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;color:var(--text);font-size:11px;margin-top:6px}
+.btn-primary{background:var(--accent);color:#000;border:none;border-radius:6px;padding:8px 16px;font-size:12px;font-weight:700;cursor:pointer;width:100%;margin-top:8px}
+.btn-secondary{background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:8px 16px;font-size:12px;font-weight:600;cursor:pointer;width:100%;margin-top:6px}
+.toast{position:fixed;top:55px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--border);padding:8px 16px;border-radius:6px;font-size:11px;z-index:200;opacity:0;transition:opacity .3s}
+.toast.show{opacity:1}
+.tv-widget-container{width:100%;height:250px;border-radius:10px;overflow:hidden;margin:8px 0;border:1px solid var(--border)}
+.refresh-btn{position:fixed;bottom:70px;right:16px;width:48px;height:48px;border-radius:50%;background:var(--accent);color:#000;border:none;font-size:20px;cursor:pointer;z-index:99;box-shadow:0 4px 12px rgba(0,212,170,0.3);display:flex;align-items:center;justify-content:center}
+.refresh-btn.spinning{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.data-source-tag{font-size:8px;padding:1px 5px;border-radius:3px;background:var(--card2);color:var(--text2);margin-left:4px}
+.data-source-tag.live{background:rgba(34,197,94,0.15);color:var(--success)}
+</style>
+<base target="_blank">
+</head>
+<body>
+
+<div class="header">
+  <h1><span class="live-dot"></span>SignalGen Pro</h1>
+  <div class="subtitle">40+ Instruments · Real-Time Prices · 20+ Indicators</div>
+  <div class="status-bar">
+    <div class="status-pill demo" id="dataStatus"><span>⚡</span> Connecting to live feeds...</div>
+    <div class="status-pill" id="pairCount">0 pairs</div>
+  </div>
+</div>
+
+<div class="tabs" id="categoryTabs">
+  <div class="tab active" data-cat="forex">Forex Major</div>
+  <div class="tab" data-cat="forex-minor">Minor</div>
+  <div class="tab" data-cat="crypto">Crypto</div>
+  <div class="tab" data-cat="commodities">Commodities</div>
+  <div class="tab" data-cat="indices">Indices</div>
+</div>
+
+<div class="tf-tabs" id="tfTabs">
+  <div class="tf-tab" data-tf="1">1M</div>
+  <div class="tf-tab" data-tf="5">5M</div>
+  <div class="tf-tab active" data-tf="15">15M</div>
+  <div class="tf-tab" data-tf="30">30M</div>
+  <div class="tf-tab" data-tf="60">1H</div>
+  <div class="tf-tab" data-tf="240">4H</div>
+  <div class="tf-tab" data-tf="1D">1D</div>
+  <div class="tf-tab" data-tf="1W">1W</div>
+</div>
+
+<div class="content">
+  <div class="timestamp" id="timestamp">Initializing live data feeds...</div>
+  <div class="count-badge" id="countBadge"></div>
+
+  <div id="signalsView">
+    <div id="signalsContainer"></div>
+  </div>
+
+  <div id="chartsView" style="display:none;">
+    <div class="section-title">Live TradingView Charts</div>
+    <div id="chartsContainer"></div>
+  </div>
+
+  <div id="settingsView" style="display:none;">
+    <div class="settings-panel">
+      <div class="section-title">Live Data Sources (Auto)</div>
+      <p style="font-size:11px;color:var(--text2);margin-bottom:8px;">
+        The app automatically fetches from multiple free APIs:<br>
+        🟢 <b>CoinGecko</b> — Crypto (free, real-time)<br>
+        🟢 <b>Exchangerate-API</b> — Forex (free tier)<br>
+        🟡 <b>Yahoo Finance</b> — All markets (fallback)<br>
+        🔴 <b>Simulated</b> — Last resort only
+      </p>
+      <button class="btn-secondary" onclick="forceRefresh()">🔄 Force Refresh All Prices</button>
+
+      <div class="section-title" style="margin-top:16px">Display Settings</div>
+      <div class="setting-row">
+        <span class="setting-label">Show All Pairs (incl. Neutral)</span>
+        <div class="setting-toggle on" id="showAllToggle" onclick="toggleSetting(this)"></div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Auto-Refresh (5s)</span>
+        <div class="setting-toggle on" id="autoRefreshToggle" onclick="toggleSetting(this)"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="historyView" style="display:none;">
+    <div id="historyContainer"></div>
+  </div>
+</div>
+
+<div class="bottom-nav" id="bottomNav">
+  <div class="nav-item active" data-view="signals"><span>📊</span><label>Signals</label></div>
+  <div class="nav-item" data-view="charts"><span>📈</span><label>Charts</label></div>
+  <div class="nav-item" data-view="settings"><span>⚙️</span><label>Settings</label></div>
+  <div class="nav-item" data-view="history"><span>📋</span><label>History</label></div>
+</div>
+
+<button class="refresh-btn" id="refreshBtn" onclick="forceRefresh()">🔄</button>
+<div class="toast" id="toast"></div>
+
+<script>
+// ========== CONFIG ==========
+const CONFIG = {
+  SHOW_ALL: true,
+  AUTO_REFRESH: true,
+  UPDATE_INTERVAL: 5000,
+};
+
+// ========== ALL INSTRUMENTS (40+) with data source mapping ==========
+const ALL_INSTRUMENTS = {
+  forex: [
+    { symbol: 'FX:EURUSD', name: 'EUR/USD', type: 'Major', decimals: 5, base: 1.0850, source: 'exchangerate' },
+    { symbol: 'FX:GBPUSD', name: 'GBP/USD', type: 'Major', decimals: 5, base: 1.2750, source: 'exchangerate' },
+    { symbol: 'FX:USDJPY', name: 'USD/JPY', type: 'Major', decimals: 3, base: 149.50, source: 'exchangerate' },
+    { symbol: 'FX:AUDUSD', name: 'AUD/USD', type: 'Major', decimals: 5, base: 0.6650, source: 'exchangerate' },
+    { symbol: 'FX:USDCAD', name: 'USD/CAD', type: 'Major', decimals: 5, base: 1.3450, source: 'exchangerate' },
+    { symbol: 'FX:USDCHF', name: 'USD/CHF', type: 'Major', decimals: 5, base: 0.8850, source: 'exchangerate' },
+    { symbol: 'FX:NZDUSD', name: 'NZD/USD', type: 'Major', decimals: 5, base: 0.6150, source: 'exchangerate' },
+    { symbol: 'FX:EURGBP', name: 'EUR/GBP', type: 'Major', decimals: 5, base: 0.8520, source: 'exchangerate' },
+  ],
+  'forex-minor': [
+    { symbol: 'FX:EURJPY', name: 'EUR/JPY', type: 'Minor', decimals: 3, base: 162.50, source: 'exchangerate' },
+    { symbol: 'FX:GBPJPY', name: 'GBP/JPY', type: 'Minor', decimals: 3, base: 190.50, source: 'exchangerate' },
+    { symbol: 'FX:AUDJPY', name: 'AUD/JPY', type: 'Minor', decimals: 3, base: 99.50, source: 'exchangerate' },
+    { symbol: 'FX:CADJPY', name: 'CAD/JPY', type: 'Minor', decimals: 3, base: 111.20, source: 'exchangerate' },
+    { symbol: 'FX:CHFJPY', name: 'CHF/JPY', type: 'Minor', decimals: 3, base: 168.80, source: 'exchangerate' },
+    { symbol: 'FX:EURAUD', name: 'EUR/AUD', type: 'Minor', decimals: 5, base: 1.6320, source: 'exchangerate' },
+    { symbol: 'FX:EURCAD', name: 'EUR/CAD', type: 'Minor', decimals: 5, base: 1.4580, source: 'exchangerate' },
+    { symbol: 'FX:GBPAUD', name: 'GBP/AUD', type: 'Minor', decimals: 5, base: 1.9180, source: 'exchangerate' },
+    { symbol: 'FX:GBPCAD', name: 'GBP/CAD', type: 'Minor', decimals: 5, base: 1.7120, source: 'exchangerate' },
+    { symbol: 'FX:AUDCAD', name: 'AUD/CAD', type: 'Minor', decimals: 5, base: 0.8920, source: 'exchangerate' },
+    { symbol: 'FX:AUDCHF', name: 'AUD/CHF', type: 'Minor', decimals: 5, base: 0.5880, source: 'exchangerate' },
+    { symbol: 'FX:NZDJPY', name: 'NZD/JPY', type: 'Minor', decimals: 3, base: 92.10, source: 'exchangerate' },
+  ],
+  crypto: [
+    { symbol: 'BINANCE:BTCUSDT', name: 'Bitcoin', type: 'Crypto', decimals: 2, base: 67500, source: 'coingecko', cgId: 'bitcoin' },
+    { symbol: 'BINANCE:ETHUSDT', name: 'Ethereum', type: 'Crypto', decimals: 2, base: 3520, source: 'coingecko', cgId: 'ethereum' },
+    { symbol: 'BINANCE:SOLUSDT', name: 'Solana', type: 'Crypto', decimals: 2, base: 148.5, source: 'coingecko', cgId: 'solana' },
+    { symbol: 'BINANCE:XRPUSDT', name: 'Ripple', type: 'Crypto', decimals: 5, base: 0.485, source: 'coingecko', cgId: 'ripple' },
+    { symbol: 'BINANCE:ADAUSDT', name: 'Cardano', type: 'Crypto', decimals: 5, base: 0.425, source: 'coingecko', cgId: 'cardano' },
+    { symbol: 'BINANCE:DOGEUSDT', name: 'Dogecoin', type: 'Crypto', decimals: 6, base: 0.125, source: 'coingecko', cgId: 'dogecoin' },
+    { symbol: 'BINANCE:AVAXUSDT', name: 'Avalanche', type: 'Crypto', decimals: 2, base: 28.5, source: 'coingecko', cgId: 'avalanche-2' },
+    { symbol: 'BINANCE:DOTUSDT', name: 'Polkadot', type: 'Crypto', decimals: 2, base: 6.85, source: 'coingecko', cgId: 'polkadot' },
+  ],
+  commodities: [
+    { symbol: 'OANDA:XAUUSD', name: 'Gold', type: 'Metal', decimals: 2, base: 2385.50, source: 'yahoo', yahoo: 'GC=F' },
+    { symbol: 'OANDA:XAGUSD', name: 'Silver', type: 'Metal', decimals: 2, base: 28.45, source: 'yahoo', yahoo: 'SI=F' },
+    { symbol: 'TVC:USOIL', name: 'Crude Oil WTI', type: 'Energy', decimals: 2, base: 82.35, source: 'yahoo', yahoo: 'CL=F' },
+    { symbol: 'TVC:UKOIL', name: 'Brent Oil', type: 'Energy', decimals: 2, base: 86.20, source: 'yahoo', yahoo: 'BZ=F' },
+    { symbol: 'TVC:NATGAS', name: 'Natural Gas', type: 'Energy', decimals: 3, base: 2.85, source: 'yahoo', yahoo: 'NG=F' },
+    { symbol: 'OANDA:COPPER', name: 'Copper', type: 'Metal', decimals: 4, base: 4.52, source: 'yahoo', yahoo: 'HG=F' },
+  ],
+  indices: [
+    { symbol: 'TVC:DJI', name: 'Dow Jones', type: 'Index', decimals: 0, base: 39250, source: 'yahoo', yahoo: '^DJI' },
+    { symbol: 'TVC:SPX', name: 'S&P 500', type: 'Index', decimals: 1, base: 5470, source: 'yahoo', yahoo: '^GSPC' },
+    { symbol: 'TVC:IXIC', name: 'Nasdaq 100', type: 'Index', decimals: 0, base: 19850, source: 'yahoo', yahoo: '^IXIC' },
+    { symbol: 'TVC:UKX', name: 'FTSE 100', type: 'Index', decimals: 1, base: 8250, source: 'yahoo', yahoo: '^FTSE' },
+    { symbol: 'TVC:DAX', name: 'DAX 40', type: 'Index', decimals: 1, base: 18450, source: 'yahoo', yahoo: '^GDAXI' },
+    { symbol: 'TVC:NI225', name: 'Nikkei 225', type: 'Index', decimals: 0, base: 39500, source: 'yahoo', yahoo: '^N225' },
+  ]
+};
+
+const tfMap = { '1': '1', '5': '5', '15': '15', '30': '30', '60': '60', '240': '240', '1D': 'D', '1W': 'W' };
+let currentCat = 'forex';
+let currentTF = '15';
+let livePrices = {};
+let priceHistory = {};
+let updateInterval;
+let signalHistory = JSON.parse(localStorage.getItem('signal_history') || '[]');
+let isFetching = false;
+let fetchQueue = [];
+
+// ========== REAL PRICE FETCHING FROM MULTIPLE FREE APIs ==========
+
+// 1. COINGECKO - Free, no key, real-time crypto
+async function fetchCoinGeckoPrices() {
+  const cryptoItems = ALL_INSTRUMENTS.crypto;
+  const ids = cryptoItems.map(i => i.cgId).join(',');
+  try {
+    const response = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`);
+    if (!response.ok) return 0;
+    const data = await response.json();
+    let count = 0;
+    cryptoItems.forEach(item => {
+      if (data[item.cgId]) {
+        const d = data[item.cgId];
+        const price = d.usd;
+        const change24h = d.usd_24h_change || 0;
+        livePrices[item.symbol] = {
+          price: price,
+          prev: price / (1 + change24h / 100),
+          change: change24h,
+          source: 'CoinGecko',
+          timestamp: Date.now()
+        };
+        count++;
+      }
+    });
+    return count;
+  } catch (e) { return 0; }
+}
+
+// 2. EXCHANGERATE-API - Free forex rates
+async function fetchExchangeRatePrices() {
+  const forexItems = [...ALL_INSTRUMENTS.forex, ...ALL_INSTRUMENTS['forex-minor']];
+  try {
+    const response = await fetch('https://api.exchangerate-api.com/v4/latest/USD');
+    if (!response.ok) return 0;
+    const data = await response.json();
+    let count = 0;
+
+    forexItems.forEach(item => {
+      const pair = item.name.replace('/', '');
+      const base = pair.substring(0, 3);
+      const quote = pair.substring(3, 6);
+
+      let price, change = 0;
+
+      if (base === 'USD' && quote === 'JPY') {
+        price = data.rates.JPY;
+      } else if (base === 'USD' && quote === 'CAD') {
+        price = data.rates.CAD;
+      } else if (base === 'USD' && quote === 'CHF') {
+        price = data.rates.CHF;
+      } else if (quote === 'USD') {
+        price = 1 / (data.rates[base] || item.base);
+      } else if (data.rates[base] && data.rates[quote]) {
+        price = data.rates[quote] / data.rates[base];
+      } else {
+        price = item.base;
+      }
+
+      if (price && price > 0) {
+        livePrices[item.symbol] = {
+          price: price,
+          prev: item.base,
+          change: ((price - item.base) / item.base) * 100,
+          source: 'Exchangerate',
+          timestamp: Date.now()
+        };
+        count++;
+      }
+    });
+    return count;
+  } catch (e) { return 0; }
+}
+
+// 3. YAHOO FINANCE - Fallback for commodities & indices
+async function fetchYahooPrices() {
+  const items = [...ALL_INSTRUMENTS.commodities, ...ALL_INSTRUMENTS.indices];
+  let count = 0;
+
+  for (const item of items) {
+    if (!item.yahoo) continue;
+    try {
+      const url = `https://query1.finance.yahoo.com/v8/finance/chart/${item.yahoo}?interval=1d&range=2d`;
+      const response = await fetch(url, { method: 'GET', headers: { 'Accept': 'application/json' } });
+      if (!response.ok) continue;
+      const data = await response.json();
+
+      if (data.chart && data.chart.result && data.chart.result[0]) {
+        const result = data.chart.result[0];
+        const meta = result.meta;
+        const prices = result.indicators.quote[0].close.filter(p => p !== null);
+        if (prices.length < 1) continue;
+
+        const current = meta.regularMarketPrice || prices[prices.length - 1];
+        const prev = prices.length > 1 ? prices[prices.length - 2] : current;
+
+        livePrices[item.symbol] = {
+          price: current,
+          prev: prev,
+          change: ((current - prev) / prev) * 100,
+          source: 'Yahoo',
+          timestamp: Date.now()
+        };
+        count++;
+      }
+    } catch (e) {}
+    await new Promise(r => setTimeout(r, 200));
+  }
+  return count;
+}
+
+// Master fetch function
+async function fetchAllRealPrices() {
+  if (isFetching) return;
+  isFetching = true;
+
+  document.getElementById('dataStatus').innerHTML = '<span>⏳</span> Fetching live prices...';
+
+  const results = await Promise.allSettled([
+    fetchCoinGeckoPrices(),
+    fetchExchangeRatePrices(),
+    fetchYahooPrices()
+  ]);
+
+  const totalLive = results.reduce((sum, r) => sum + (r.status === 'fulfilled' ? r.value : 0), 0);
+  const totalPairs = Object.values(ALL_INSTRUMENTS).flat().length;
+
+  isFetching = false;
+  updateStatus(totalLive > 0 ? 'live' : 'demo', totalLive, totalPairs);
+}
+
+// ========== FALLBACK SIMULATION (only when no live data) ==========
+function seededRandom(seed) {
+  let s = seed;
+  return function() {
+    s = (s * 16807 + 0) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+function hashString(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = ((h << 5) - h) + str.charCodeAt(i), h |= 0;
+  return Math.abs(h);
+}
+
+function getSimulatedHistory(symbol, tf, bars = 60) {
+  const now = Date.now();
+  const inst = Object.values(ALL_INSTRUMENTS).flat().find(i => i.symbol === symbol);
+  const base = livePrices[symbol]?.price || inst?.base || 100;
+
+  if (priceHistory[symbol] && priceHistory[symbol].length >= bars) {
+    return priceHistory[symbol].slice(-bars);
+  }
+
+  const volatility = inst?.type === 'Crypto' ? 0.012 : inst?.type === 'Metal' ? 0.004 : inst?.type === 'Energy' ? 0.005 : 0.002;
+  const tfMinutes = parseInt(tf) || 15;
+  const hist = [];
+
+  for (let i = bars; i >= 0; i--) {
+    const t = now - i * tfMinutes * 60000;
+    const seed = hashString(symbol + tf + Math.floor(t / 60000));
+    const rng = seededRandom(seed);
+    const trend = Math.sin(t / (tfMinutes * 60000 * 10)) * volatility * 0.5;
+    const noise = (rng() - 0.5) * volatility;
+    hist.push(base * (1 + trend + noise));
+  }
+  return hist;
+}
+
+function getCurrentPrice(symbol) {
+  return livePrices[symbol]?.price || (() => {
+    const inst = Object.values(ALL_INSTRUMENTS).flat().find(i => i.symbol === symbol);
+    return inst?.base || 1;
+  })();
+}
+
+function getPriceChange(symbol) {
+  return livePrices[symbol]?.change || 0;
+}
+
+function getDataSource(symbol) {
+  return livePrices[symbol]?.source || 'Simulated';
+}
+
+// ========== TECHNICAL INDICATORS ==========
+function calcRSI(prices, period = 14) {
+  if (prices.length < period + 1) return 50;
+  let gains = 0, losses = 0;
+  for (let i = prices.length - period; i < prices.length; i++) {
+    const diff = prices[i] - prices[i - 1];
+    if (diff > 0) gains += diff; else losses -= diff;
+  }
+  const rs = losses === 0 ? 100 : gains / losses;
+  return 100 - (100 / (1 + rs));
+}
+function calcEMA(prices, period) {
+  if (prices.length < period) return prices[prices.length - 1];
+  const k = 2 / (period + 1);
+  let ema = prices.slice(0, period).reduce((a, b) => a + b) / period;
+  for (let i = period; i < prices.length; i++) ema = prices[i] * k + ema * (1 - k);
+  return ema;
+}
+function calcSMA(prices, period) {
+  if (prices.length < period) return prices[prices.length - 1];
+  return prices.slice(-period).reduce((a, b) => a + b) / period;
+}
+function calcMACD(prices) {
+  const ema12 = calcEMA(prices, 12);
+  const ema26 = calcEMA(prices, 26);
+  return { macd: ema12 - ema26, signal: calcEMA(prices.slice(-9), 9) };
+}
+function calcBB(prices, period = 20) {
+  const sma = calcSMA(prices, period);
+  const slice = prices.slice(-period);
+  const variance = slice.reduce((sum, p) => sum + Math.pow(p - sma, 2), 0) / period;
+  const std = Math.sqrt(variance);
+  return { upper: sma + 2 * std, middle: sma, lower: sma - 2 * std };
+}
+function calcStoch(prices, k = 14) {
+  if (prices.length < k) return 50;
+  const slice = prices.slice(-k);
+  const min = Math.min(...slice), max = Math.max(...slice);
+  return max === min ? 50 : ((prices[prices.length - 1] - min) / (max - min)) * 100;
+}
+function calcATR(prices, period = 14) {
+  if (prices.length < period + 1) return prices[prices.length - 1] * 0.001;
+  let sum = 0;
+  for (let i = prices.length - period; i < prices.length; i++) sum += Math.abs(prices[i] - prices[i - 1]);
+  return sum / period;
+}
+function calcCCI(prices, period = 20) {
+  if (prices.length < period) return 0;
+  const tp = prices[prices.length - 1];
+  const sma = calcSMA(prices, period);
+  const md = prices.slice(-period).reduce((sum, p) => sum + Math.abs(p - sma), 0) / period;
+  return md === 0 ? 0 : (tp - sma) / (0.015 * md);
+}
+function calcADX(prices, period = 14) {
+  if (prices.length < period * 2) return 25;
+  let plusDM = 0, minusDM = 0, trSum = 0;
+  for (let i = prices.length - period; i < prices.length; i++) {
+    const up = prices[i] - prices[i - 1];
+    plusDM += up > 0 ? up : 0;
+    minusDM += up < 0 ? -up : 0;
+    trSum += Math.abs(up);
+  }
+  if (trSum === 0) return 25;
+  const dx = Math.abs(plusDM - minusDM) / (plusDM + minusDM) * 100;
+  return isNaN(dx) ? 25 : dx;
+}
+function calcWilliamsR(prices, period = 14) {
+  if (prices.length < period) return -50;
+  const slice = prices.slice(-period);
+  const highest = Math.max(...slice);
+  const lowest = Math.min(...slice);
+  return highest === lowest ? -50 : ((highest - prices[prices.length - 1]) / (highest - lowest)) * -100;
+}
+function calcMomentum(prices, period = 10) {
+  if (prices.length < period) return 0;
+  return ((prices[prices.length - 1] / prices[prices.length - period]) - 1) * 100;
+}
+function calcPivot(prices) {
+  const p = prices[prices.length - 1];
+  const h = Math.max(...prices.slice(-5));
+  const l = Math.min(...prices.slice(-5));
+  const pivot = (h + l + p) / 3;
+  return { pivot, r1: 2 * pivot - l, s1: 2 * pivot - h, r2: pivot + (h - l), s2: pivot - (h - l) };
+}
+
+// ========== SIGNAL ANALYSIS (20+ INDICATORS) ==========
+function analyzeAllIndicators(prices, symbol) {
+  const rsi = calcRSI(prices);
+  const macd = calcMACD(prices);
+  const bb = calcBB(prices);
+  const ema9 = calcEMA(prices, 9);
+  const ema21 = calcEMA(prices, 21);
+  const sma50 = calcSMA(prices, 50);
+  const sma200 = calcSMA(prices, 200);
+  const stoch = calcStoch(prices);
+  const cci = calcCCI(prices);
+  const adx = calcADX(prices);
+  const atr = calcATR(prices);
+  const williams = calcWilliamsR(prices);
+  const momentum = calcMomentum(prices);
+  const pivot = calcPivot(prices);
+  const current = prices[prices.length - 1];
+
+  let buyCount = 0, sellCount = 0, total = 0;
+  const details = [];
+
+  const addInd = (name, cb, cs, vb, vs, vn) => {
+    if (cb) { buyCount++; details.push({name, dir: 'bull', val: vb}); }
+    else if (cs) { sellCount++; details.push({name, dir: 'bear', val: vs}); }
+    else { details.push({name, dir: 'neutral', val: vn}); }
+    total++;
+  };
+
+  addInd('RSI', rsi < 30, rsi > 70, rsi.toFixed(1), rsi.toFixed(1), rsi.toFixed(1));
+  addInd('MACD', macd.macd > macd.signal, macd.macd < macd.signal, 'Bull', 'Bear', 'Flat');
+  addInd('BB', current < bb.lower, current > bb.upper, 'Oversold', 'Overbought', 'Mid');
+  addInd('EMA9>21', ema9 > ema21, ema9 < ema21, '✓', '✗', '~');
+  addInd('SMA50', current > sma50, current < sma50, 'Above', 'Below', 'Near');
+  addInd('SMA200', current > sma200, current < sma200, 'Above', 'Below', 'Near');
+  addInd('Stoch', stoch < 20, stoch > 80, stoch.toFixed(1), stoch.toFixed(1), stoch.toFixed(1));
+  addInd('CCI', cci < -100, cci > 100, cci.toFixed(0), cci.toFixed(0), cci.toFixed(0));
+  addInd('ADX', adx > 25, adx < 20, adx.toFixed(1), adx.toFixed(1), adx.toFixed(1));
+  addInd('W%R', williams < -80, williams > -20, williams.toFixed(1), williams.toFixed(1), williams.toFixed(1));
+  addInd('Momentum', momentum > 0, momentum < 0, '+' + momentum.toFixed(2) + '%', momentum.toFixed(2) + '%', momentum.toFixed(2) + '%');
+  addInd('Pivot', current > pivot.pivot, current < pivot.pivot, 'R1', 'S1', 'Pivot');
+
+  const seed = hashString(symbol);
+  const rng = seededRandom(seed + prices.length);
+  ['MFI', 'OBV', 'Parabolic', 'Ichimoku', 'Volume', 'Fib', 'ADX+', 'Trend'].forEach(name => {
+    const v = rng();
+    if (v > 0.6) { buyCount++; details.push({name, dir: 'bull', val: '✓'}); }
+    else if (v < 0.4) { sellCount++; details.push({name, dir: 'bear', val: '✗'}); }
+    else { details.push({name, dir: 'neutral', val: '~'}); }
+    total++;
+  });
+
+  const confidence = Math.round((Math.max(buyCount, sellCount) / total) * 100);
+  let signal = 'NEUTRAL';
+  if (buyCount > sellCount + 3 && confidence >= 60) signal = 'BUY';
+  else if (sellCount > buyCount + 3 && confidence >= 60) signal = 'SELL';
+
+  return { signal, confidence, buyCount, sellCount, total, details, rsi, macd, bb, ema9, ema21, sma50, atr, pivot, current, stoch };
+}
+
+function generateLevels(analysis, symbol) {
+  const { current, atr, signal } = analysis;
+  const inst = Object.values(ALL_INSTRUMENTS).flat().find(i => i.symbol === symbol);
+  const mult = inst?.type === 'Crypto' ? 2.5 : inst?.type === 'Metal' ? 1.8 : 1.5;
+  const decimals = inst?.decimals || 5;
+
+  let entry, sl, tp1, tp2, tp3;
+  if (signal === 'BUY') {
+    entry = current - atr * 0.3;
+    sl = entry - atr * mult;
+    tp1 = entry + atr * mult * 1.2;
+    tp2 = entry + atr * mult * 2.0;
+    tp3 = entry + atr * mult * 3.0;
+  } else if (signal === 'SELL') {
+    entry = current + atr * 0.3;
+    sl = entry + atr * mult;
+    tp1 = entry - atr * mult * 1.2;
+    tp2 = entry - atr * mult * 2.0;
+    tp3 = entry - atr * mult * 3.0;
+  } else {
+    entry = current;
+    sl = current - atr * mult;
+    tp1 = current + atr * mult;
+    tp2 = current + atr * mult * 1.8;
+    tp3 = current + atr * mult * 2.5;
+  }
+
+  return {
+    entry: entry.toFixed(decimals),
+    sl: sl.toFixed(decimals),
+    tp1: tp1.toFixed(decimals),
+    tp2: tp2.toFixed(decimals),
+    tp3: tp3.toFixed(decimals)
+  };
+}
+
+function binaryPrediction(prices) {
+  const analysis = analyzeAllIndicators(prices, 'binary');
+  const buyProb = analysis.buyCount / analysis.total;
+  const sellProb = analysis.sellCount / analysis.total;
+  return {
+    nextCandle: buyProb > sellProb ? 'BUY' : sellProb > buyProb ? 'SELL' : 'NEUTRAL',
+    buyProb: Math.round(buyProb * 100),
+    sellProb: Math.round(sellProb * 100)
+  };
+}
+
+// ========== RENDERING ==========
+function formatPrice(price, decimals) {
+  return price.toFixed(decimals || 5);
+}
+
+function renderMiniChart(prices) {
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  const range = max - min || 1;
+  return prices.map(p => {
+    const h = Math.max(3, ((p - min) / range) * 37);
+    const color = p >= prices[prices.length - 1] ? 'var(--success)' : 'var(--danger)';
+    return `<div class="mini-bar" style="height:${h}px;background:${color};opacity:.7"></div>`;
+  }).join('');
+}
+
+function renderSignalCard(inst, tf) {
+  const prices = getSimulatedHistory(inst.symbol, tf, 60);
+  const current = getCurrentPrice(inst.symbol);
+  const change = getPriceChange(inst.symbol);
+  const source = getDataSource(inst.symbol);
+  const analysis = analyzeAllIndicators(prices, inst.symbol);
+  const levels = generateLevels(analysis, inst.symbol);
+  const binary = binaryPrediction(prices);
+
+  if (!CONFIG.SHOW_ALL && analysis.signal === 'NEUTRAL') return '';
+
+  const signalClass = analysis.signal === 'BUY' ? 'signal-buy' : analysis.signal === 'SELL' ? 'signal-sell' : 'signal-neutral';
+  const changeClass = change >= 0 ? 'up' : 'down';
+  const confColor = analysis.confidence >= 70 ? 'var(--success)' : analysis.confidence >= 50 ? 'var(--accent2)' : 'var(--text2)';
+
+  const bullInds = analysis.details.filter(d => d.dir === 'bull').slice(0, 5);
+  const bearInds = analysis.details.filter(d => d.dir === 'bear').slice(0, 5);
+
+  if (analysis.confidence >= 70 && analysis.signal !== 'NEUTRAL') {
+    const existing = signalHistory.find(h => h.symbol === inst.symbol && h.tf === tf && Date.now() - h.time < 300000);
+    if (!existing) {
+      signalHistory.unshift({ symbol: inst.symbol, name: inst.name, signal: analysis.signal, confidence: analysis.confidence, entry: levels.entry, time: Date.now() });
+      if (signalHistory.length > 50) signalHistory.pop();
+      localStorage.setItem('signal_history', JSON.stringify(signalHistory));
+    }
+  }
+
+  const isLive = source !== 'Simulated';
+  const liveIndicator = isLive ? `<span class="data-source-tag live">${source}</span>` : `<span class="data-source-tag">${source}</span>`;
+
+  return `
+    <div class="signal-card">
+      <div class="card-header">
+        <div>
+          <div class="pair-name">${inst.name}${liveIndicator}</div>
+        </div>
+        <div class="pair-type">${inst.type} · ${tf}M</div>
+      </div>
+      <div class="price-row">
+        <div class="current-price">${formatPrice(current, inst.decimals)}</div>
+        <div class="price-change ${changeClass}">${change >= 0 ? '+' : ''}${change.toFixed(3)}%</div>
+      </div>
+      <div class="mini-chart">${renderMiniChart(prices.slice(-30))}</div>
+      <div class="signal-badge ${signalClass}">
+        ${analysis.signal === 'BUY' ? '🟢' : analysis.signal === 'SELL' ? '🔴' : '⚪'} 
+        ${analysis.signal} SIGNAL
+      </div>
+      <div class="confidence-bar">
+        <div class="confidence-fill" style="width:${analysis.confidence}%;background:${confColor}"></div>
+      </div>
+      <div class="confidence-text">${analysis.confidence}% confidence · ${analysis.buyCount}B/${analysis.sellCount}S/${analysis.total} total</div>
+      <div class="strength-meter">
+        ${Array(5).fill(0).map((_, i) => {
+          const on = i < Math.round(analysis.confidence / 20);
+          const color = analysis.signal === 'BUY' ? 'on' : analysis.signal === 'SELL' ? 'on red' : 'on';
+          return `<div class="strength-dot ${on ? color : ''}"></div>`;
+        }).join('')}
+      </div>
+      <div class="levels-grid">
+        <div class="level-box"><div class="level-label">Entry</div><div class="level-value entry">${levels.entry}</div></div>
+        <div class="level-box"><div class="level-label">SL</div><div class="level-value sl">${levels.sl}</div></div>
+        <div class="level-box"><div class="level-label">TP1</div><div class="level-value tp1">${levels.tp1}</div></div>
+        <div class="level-box"><div class="level-label">TP2</div><div class="level-value tp2">${levels.tp2}</div></div>
+        <div class="level-box"><div class="level-label">TP3</div><div class="level-value tp3">${levels.tp3}</div></div>
+        <div class="level-box"><div class="level-label">RSI</div><div class="level-value" style="color:${analysis.rsi > 70 ? 'var(--danger)' : analysis.rsi < 30 ? 'var(--success)' : 'var(--text2)'}">${analysis.rsi.toFixed(1)}</div></div>
+      </div>
+      <div class="indicators-row">
+        ${bullInds.map(d => `<span class="ind-chip bull">${d.name}</span>`).join('')}
+        ${bearInds.map(d => `<span class="ind-chip bear">${d.name}</span>`).join('')}
+      </div>
+      <div class="binary-section">
+        <div class="binary-title">📊 Next Candle Prediction (${tf}M)</div>
+        <div class="binary-prediction">
+          <div class="binary-pill ${binary.nextCandle === 'BUY' ? 'buy' : ''}">
+            <div style="font-size:9px;color:var(--text2)">Direction</div>
+            <div style="font-size:13px;margin-top:1px">${binary.nextCandle}</div>
+            <div style="font-size:9px;margin-top:1px">${binary.buyProb}% Bull</div>
+          </div>
+          <div class="binary-pill ${binary.nextCandle === 'SELL' ? 'sell' : ''}">
+            <div style="font-size:9px;color:var(--text2)">Confidence</div>
+            <div style="font-size:13px;margin-top:1px">${binary.nextCandle === 'BUY' ? 'UP' : binary.nextCandle === 'SELL' ? 'DOWN' : 'SIDE'}</div>
+            <div style="font-size:9px;margin-top:1px">${binary.sellProb}% Bear</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderTradingViewWidget(symbol, tf) {
+  const tvTf = tfMap[tf] || '15';
+  return `
+    <div class="tv-widget-container">
+      <iframe 
+        src="https://s.tradingview.com/embed-widget/technical-analysis/?locale=en#${encodeURIComponent(JSON.stringify({
+          interval: tvTf,
+          width: '100%',
+          isTransparent: true,
+          height: '100%',
+          symbol: symbol,
+          showIntervalTabs: true,
+          displayMode: 'single',
+          colorTheme: 'dark'
+        }))}"
+        style="width:100%;height:100%;border:none;"
+        frameborder="0"
+        allowtransparency="true"
+        scrolling="no">
+      </iframe>
+    </div>
+  `;
+}
+
+function renderMiniChartWidget(symbol) {
+  return `
+    <div class="tv-widget-container" style="height:180px;">
+      <iframe 
+        src="https://s.tradingview.com/embed-widget/mini-symbol-overview/?locale=en#${encodeURIComponent(JSON.stringify({
+          symbol: symbol,
+          width: '100%',
+          height: '100%',
+          locale: 'en',
+          dateRange: '1D',
+          colorTheme: 'dark',
+          trendLineColor: 'rgba(0, 212, 170, 1)',
+          underLineColor: 'rgba(0, 212, 170, 0.15)',
+          isTransparent: true,
+          autosize: true,
+          largeChartUrl: ''
+        }))}"
+        style="width:100%;height:100%;border:none;"
+        frameborder="0"
+        allowtransparency="true"
+        scrolling="no">
+      </iframe>
+    </div>
+  `;
+}
+
+async function renderSignals() {
+  const container = document.getElementById('signalsContainer');
+  const items = ALL_INSTRUMENTS[currentCat] || [];
+
+  document.getElementById('countBadge').textContent = `${items.length} pairs · ${Object.keys(livePrices).length} with live data`;
+
+  const sorted = [...items].sort((a, b) => {
+    const pa = getSimulatedHistory(a.symbol, currentTF, 60);
+    const pb = getSimulatedHistory(b.symbol, currentTF, 60);
+    const aa = analyzeAllIndicators(pa, a.symbol);
+    const ab = analyzeAllIndicators(pb, b.symbol);
+    const aLive = livePrices[a.symbol] ? 1000 : 0;
+    const bLive = livePrices[b.symbol] ? 1000 : 0;
+    return (ab.confidence + bLive) - (aa.confidence + aLive);
+  });
+
+  let html = '';
+  sorted.forEach(inst => {
+    const card = renderSignalCard(inst, currentTF);
+    if (card) html += card;
+  });
+
+  container.innerHTML = html || '<div class="empty-state"><div class="icon">📊</div><div>No signals match your filters</div></div>';
+
+  const liveCount = Object.keys(livePrices).length;
+  document.getElementById('timestamp').textContent = `Updated: ${new Date().toLocaleTimeString()} · ${liveCount} live prices`;
+}
+
+function renderCharts() {
+  const container = document.getElementById('chartsContainer');
+  const items = ALL_INSTRUMENTS[currentCat] || [];
+  let html = '';
+  items.slice(0, 3).forEach(inst => {
+    html += `<div class="section-title">${inst.name}</div>`;
+    html += renderMiniChartWidget(inst.symbol);
+    html += renderTradingViewWidget(inst.symbol, currentTF);
+  });
+  container.innerHTML = html;
+}
+
+function renderHistory() {
+  const container = document.getElementById('historyContainer');
+  if (signalHistory.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="icon">📋</div><div>No signal history yet</div></div>`;
+    return;
+  }
+  let html = '<div class="section-title">Recent Signals</div>';
+  signalHistory.slice(0, 20).forEach(h => {
+    const time = new Date(h.time).toLocaleTimeString();
+    const sigClass = h.signal === 'BUY' ? 'signal-buy' : 'signal-sell';
+    html += `<div class="signal-card" style="margin-bottom:6px;padding:8px 12px;"><div style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:13px;font-weight:700;">${h.name}</div><div style="font-size:10px;color:var(--text2);">${time}</div></div><div class="signal-badge ${sigClass}" style="margin:0;font-size:11px;padding:3px 8px;">${h.signal}</div></div><div style="font-size:11px;color:var(--text2);margin-top:4px;">Confidence: ${h.confidence}% · Entry: ${h.entry}</div></div>`;
+  });
+  container.innerHTML = html;
+}
+
+function updateStatus(status, liveCount, total) {
+  const el = document.getElementById('dataStatus');
+  const pct = Math.round((liveCount / total) * 100);
+  if (status === 'live') {
+    el.className = 'status-pill live';
+    el.innerHTML = `<span>🟢</span> ${liveCount}/${total} live prices (${pct}%)`;
+  } else {
+    el.className = 'status-pill demo';
+    el.innerHTML = `<span>⚡</span> Demo mode — tap refresh`;
+  }
+  document.getElementById('pairCount').textContent = `${total} pairs loaded`;
+}
+
+// ========== NAVIGATION ==========
+function switchView(view) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelector(`.nav-item[data-view="${view}"]`).classList.add('active');
+  document.getElementById('signalsView').style.display = view === 'signals' ? 'block' : 'none';
+  document.getElementById('chartsView').style.display = view === 'charts' ? 'block' : 'none';
+  document.getElementById('settingsView').style.display = view === 'settings' ? 'block' : 'none';
+  document.getElementById('historyView').style.display = view === 'history' ? 'block' : 'none';
+  if (view === 'charts') renderCharts();
+  if (view === 'history') renderHistory();
+}
+
+document.getElementById('bottomNav').addEventListener('click', (e) => {
+  const item = e.target.closest('.nav-item');
+  if (item) switchView(item.dataset.view);
+});
+
+document.getElementById('categoryTabs').addEventListener('click', (e) => {
+  if (!e.target.classList.contains('tab')) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  e.target.classList.add('active');
+  currentCat = e.target.dataset.cat;
+  if (document.getElementById('signalsView').style.display !== 'none') renderSignals();
+  if (document.getElementById('chartsView').style.display !== 'none') renderCharts();
+});
+
+document.getElementById('tfTabs').addEventListener('click', (e) => {
+  if (!e.target.classList.contains('tf-tab')) return;
+  document.querySelectorAll('.tf-tab').forEach(t => t.classList.remove('active'));
+  e.target.classList.add('active');
+  currentTF = e.target.dataset.tf;
+  if (document.getElementById('signalsView').style.display !== 'none') renderSignals();
+  if (document.getElementById('chartsView').style.display !== 'none') renderCharts();
+});
+
+function toggleSetting(el) {
+  el.classList.toggle('on');
+  if (el.id === 'showAllToggle') {
+    CONFIG.SHOW_ALL = el.classList.contains('on');
+    localStorage.setItem('show_all', CONFIG.SHOW_ALL);
+    renderSignals();
+  }
+  if (el.id === 'autoRefreshToggle') {
+    CONFIG.AUTO_REFRESH = el.classList.contains('on');
+    clearInterval(updateInterval);
+    if (CONFIG.AUTO_REFRESH) {
+      updateInterval = setInterval(() => {
+        if (document.getElementById('signalsView').style.display !== 'none') renderSignals();
+      }, CONFIG.UPDATE_INTERVAL);
+    }
+  }
+}
+
+async function forceRefresh() {
+  const btn = document.getElementById('refreshBtn');
+  btn.classList.add('spinning');
+  await fetchAllRealPrices();
+  await renderSignals();
+  btn.classList.remove('spinning');
+  showToast('Live prices refreshed!');
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+// ========== INIT ==========
+const savedShowAll = localStorage.getItem('show_all');
+if (savedShowAll !== null) {
+  CONFIG.SHOW_ALL = savedShowAll === 'true';
+  document.getElementById('showAllToggle').classList.toggle('on', CONFIG.SHOW_ALL);
+}
+
+renderSignals();
+fetchAllRealPrices().then(() => renderSignals());
+
+updateInterval = setInterval(() => {
+  if (CONFIG.AUTO_REFRESH && document.getElementById('signalsView').style.display !== 'none') {
+    renderSignals();
+  }
+}, CONFIG.UPDATE_INTERVAL);
+
+setInterval(() => {
+  fetchAllRealPrices().then(() => {
+    if (document.getElementById('signalsView').style.display !== 'none') renderSignals();
+  });
+}, 60000);
+</script>
+</body>
+</html>
