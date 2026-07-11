@@ -150,10 +150,11 @@ body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,san
     <div class="settings-panel">
       <div class="section-title">Live Data Sources (Auto)</div>
       <p style="font-size:11px;color:var(--text2);margin-bottom:8px;">
-        The app automatically fetches from multiple free APIs:<br>
+        The app fetches from multiple free APIs:<br>
         🟢 <b>CoinGecko</b> — Crypto (free, real-time)<br>
-        🟢 <b>Exchangerate-API</b> — Forex (free tier)<br>
-        🟡 <b>Yahoo Finance</b> — All markets (fallback)<br>
+        🟢 <b>Exchangerate-API</b> — Forex (free)<br>
+        🟢 <b>Frankfurter</b> — ECB forex + metals proxy<br>
+        🟡 <b>Yahoo Finance</b> — Oil/Indices (fallback)<br>
         🔴 <b>Simulated</b> — Last resort only
       </p>
       <button class="btn-secondary" onclick="forceRefresh()">🔄 Force Refresh All Prices</button>
@@ -230,8 +231,8 @@ const ALL_INSTRUMENTS = {
     { symbol: 'BINANCE:DOTUSDT', name: 'Polkadot', type: 'Crypto', decimals: 2, base: 6.85, source: 'coingecko', cgId: 'polkadot' },
   ],
   commodities: [
-    { symbol: 'OANDA:XAUUSD', name: 'Gold', type: 'Metal', decimals: 2, base: 2385.50, source: 'yahoo', yahoo: 'GC=F' },
-    { symbol: 'OANDA:XAGUSD', name: 'Silver', type: 'Metal', decimals: 2, base: 28.45, source: 'yahoo', yahoo: 'SI=F' },
+    { symbol: 'OANDA:XAUUSD', name: 'Gold', type: 'Metal', decimals: 2, base: 2385.50, source: 'frankfurter', frankfurter: 'XAU' },
+    { symbol: 'OANDA:XAGUSD', name: 'Silver', type: 'Metal', decimals: 2, base: 28.45, source: 'frankfurter', frankfurter: 'XAG' },
     { symbol: 'TVC:USOIL', name: 'Crude Oil WTI', type: 'Energy', decimals: 2, base: 82.35, source: 'yahoo', yahoo: 'CL=F' },
     { symbol: 'TVC:UKOIL', name: 'Brent Oil', type: 'Energy', decimals: 2, base: 86.20, source: 'yahoo', yahoo: 'BZ=F' },
     { symbol: 'TVC:NATGAS', name: 'Natural Gas', type: 'Energy', decimals: 3, base: 2.85, source: 'yahoo', yahoo: 'NG=F' },
@@ -255,7 +256,6 @@ let priceHistory = {};
 let updateInterval;
 let signalHistory = JSON.parse(localStorage.getItem('signal_history') || '[]');
 let isFetching = false;
-let fetchQueue = [];
 
 // ========== REAL PRICE FETCHING FROM MULTIPLE FREE APIs ==========
 
@@ -332,9 +332,59 @@ async function fetchExchangeRatePrices() {
   } catch (e) { return 0; }
 }
 
-// 3. YAHOO FINANCE - Fallback for commodities & indices
+// 3. FRANKFURTER API - ECB rates, includes XAU/XAG proxy
+async function fetchFrankfurterPrices() {
+  const metalItems = ALL_INSTRUMENTS.commodities.filter(i => i.source === 'frankfurter');
+  try {
+    // Frankfurter has XAU and XAG as base currencies
+    const response = await fetch('https://api.frankfurter.app/latest?from=XAU&to=USD');
+    if (!response.ok) return 0;
+    const data = await response.json();
+    let count = 0;
+
+    metalItems.forEach(item => {
+      if (item.frankfurter === 'XAU' && data.rates && data.rates.USD) {
+        const price = 1 / data.rates.USD; // XAU/USD rate
+        livePrices[item.symbol] = {
+          price: price,
+          prev: item.base,
+          change: ((price - item.base) / item.base) * 100,
+          source: 'Frankfurter',
+          timestamp: Date.now()
+        };
+        count++;
+      }
+    });
+
+    // Try Silver too
+    try {
+      const silverResp = await fetch('https://api.frankfurter.app/latest?from=XAG&to=USD');
+      if (silverResp.ok) {
+        const silverData = await silverResp.json();
+        if (silverData.rates && silverData.rates.USD) {
+          const silverPrice = 1 / silverData.rates.USD;
+          const silverItem = metalItems.find(i => i.frankfurter === 'XAG');
+          if (silverItem) {
+            livePrices[silverItem.symbol] = {
+              price: silverPrice,
+              prev: silverItem.base,
+              change: ((silverPrice - silverItem.base) / silverItem.base) * 100,
+              source: 'Frankfurter',
+              timestamp: Date.now()
+            };
+            count++;
+          }
+        }
+      }
+    } catch (e) {}
+
+    return count;
+  } catch (e) { return 0; }
+}
+
+// 4. YAHOO FINANCE - For commodities & indices
 async function fetchYahooPrices() {
-  const items = [...ALL_INSTRUMENTS.commodities, ...ALL_INSTRUMENTS.indices];
+  const items = [...ALL_INSTRUMENTS.commodities.filter(i => i.source === 'yahoo'), ...ALL_INSTRUMENTS.indices];
   let count = 0;
 
   for (const item of items) {
@@ -364,7 +414,7 @@ async function fetchYahooPrices() {
         count++;
       }
     } catch (e) {}
-    await new Promise(r => setTimeout(r, 200));
+    await new Promise(r => setTimeout(r, 300));
   }
   return count;
 }
@@ -379,6 +429,7 @@ async function fetchAllRealPrices() {
   const results = await Promise.allSettled([
     fetchCoinGeckoPrices(),
     fetchExchangeRatePrices(),
+    fetchFrankfurterPrices(),
     fetchYahooPrices()
   ]);
 
@@ -389,7 +440,7 @@ async function fetchAllRealPrices() {
   updateStatus(totalLive > 0 ? 'live' : 'demo', totalLive, totalPairs);
 }
 
-// ========== FALLBACK SIMULATION (only when no live data) ==========
+// ========== FALLBACK SIMULATION ==========
 function seededRandom(seed) {
   let s = seed;
   return function() {
